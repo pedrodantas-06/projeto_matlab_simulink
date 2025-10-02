@@ -184,3 +184,6 @@ fprintf('\n=== RELATÓRIO FINALIZADO ===\n');
 
 fprintf("");
 a = 5;
+b = 10;
+c = a + b;
+d = c * 2;
