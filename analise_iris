@@ -183,3 +183,4 @@ fprintf('→ Estatísticas salvas em: outputs/estatisticas_iris.mat\n');
 fprintf('\n=== RELATÓRIO FINALIZADO ===\n');
 
 fprintf("");
+a = 5;
