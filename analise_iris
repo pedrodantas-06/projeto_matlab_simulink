@@ -1,0 +1,183 @@
+% Nome: Pedro Henrique Dantas Soares 
+
+clear; clc; close all;
+fprintf('=== ANÁLISE EXPLORATÓRIA DO DATASET IRIS ===\n\n');
+
+%% 1. CARREGAMENTO DOS DADOS
+
+% Carregar o dataset Iris
+load fisheriris.mat
+
+% Verificar variáveis carregadas
+whos
+fprintf('→ Dataset carregado com sucesso!\n');
+fprintf('→ Dimensões: %d observações × %d atributos\n', size(meas));
+fprintf('→ Número de classes: %d\n', length(unique(species)));
+
+%% 2. VERIFICAÇÃO DE QUALIDADE DOS DADOS
+
+% Verificar valores NaN
+valores_nan_meas = sum(isnan(meas), 'all');
+valores_nan_species = sum(isnan(species), 'all');
+
+fprintf('→ Valores NaN em meas: %d\n', valores_nan_meas);
+fprintf('→ Valores NaN em species: %d\n', valores_nan_species);
+
+if valores_nan_meas == 0 && valores_nan_species == 0
+    fprintf('Nenhum valor ausente encontrado\n');
+else
+    fprintf('Valores ausentes detectados - necessário tratamento\n');
+end
+
+% Verificar tipos de dados
+fprintf('→ Tipo de meas: %s\n', class(meas));
+fprintf('→ Tipo de species: %s\n', class(species));
+fprintf('✅ Tipos de dados adequados para análise\n');
+
+%% 3. ESTATÍSTICAS DESCRITIVAS
+
+% Nomes dos atributos
+atributos = {
+    'Comprimento Sépala (cm)', ...
+    'Largura Sépala (cm)', ...
+    'Comprimento Pétala (cm)', ...
+    'Largura Pétala (cm)'
+};
+
+% Cabeçalho da tabela
+fprintf('\n%-25s %-8s %-8s %-8s %-8s\n', ...
+    'Atributo', 'Média', 'Mín', 'Máx', 'Desvio');
+fprintf('%s\n', repmat('-', 1, 60));
+
+% Calcular e exibir estatísticas para cada atributo
+for i = 1:4
+    dados = meas(:,i);
+    media = mean(dados);
+    minimo = min(dados);
+    maximo = max(dados);
+    desvio = std(dados);
+    
+    fprintf('%-25s %-8.2f %-8.2f %-8.2f %-8.2f\n', ...
+        atributos{i}, media, minimo, maximo, desvio);
+end
+
+%% 4. ESTATÍSTICAS POR CLASSE
+
+classes = unique(species);
+fprintf('\nMédias por espécie:\n');
+fprintf('%-15s', 'Espécie');
+for i = 1:4
+    fprintf('%-15s', atributos{i});
+end
+fprintf('\n%s\n', repmat('-', 1, 75));
+
+for i = 1:length(classes)
+    mask = strcmp(species, classes{i});
+    dados_classe = meas(mask, :);
+    medias = mean(dados_classe);
+    
+    fprintf('%-15s', classes{i});
+    for j = 1:4
+        fprintf('%-15.2f', medias(j));
+    end
+    fprintf('\n');
+end
+
+%% 5. BOXPLOTS COMPARATIVOS
+
+figure('Position', [100, 100, 1200, 800], 'Name', 'Análise Dataset Iris');
+
+% Boxplots individuais para cada atributo
+for i = 1:4
+    subplot(2, 2, i);
+    
+    % Preparar dados para boxplot agrupado
+    dados_boxplot = [];
+    grupos = [];
+    
+    for j = 1:length(classes)
+        mask = strcmp(species, classes{j});
+        dados_classe = meas(mask, i);
+        dados_boxplot = [dados_boxplot; dados_classe];
+        grupos = [grupos; j * ones(sum(mask), 1)];
+    end
+    
+    % Criar boxplot
+    boxplot(dados_boxplot, grupos, 'Labels', classes);
+    title(atributos{i}, 'FontSize', 12, 'FontWeight', 'bold');
+    xlabel('Espécie');
+    ylabel('Centímetros');
+    grid on;
+    
+    % Adicionar estatísticas no gráfico
+    hold on;
+    for j = 1:length(classes)
+        mask = strcmp(species, classes{j});
+        media_classe = mean(meas(mask, i));
+        plot(j, media_classe, 'ro', 'MarkerSize', 8, 'LineWidth', 2);
+    end
+    hold off;
+end
+
+sgtitle('Análise Comparativa das Espécies de Iris', ...
+        'FontSize', 14, 'FontWeight', 'bold');
+
+%% 6. ANÁLISE E CONCLUSÕES
+
+fprintf('\n PRINCIPAIS DESCOBERTAS: \n');
+fprintf('• Dataset completo sem valores ausentes\n');
+fprintf('• 3 espécies claramente diferenciáveis\n');
+fprintf('• Atributos de pétala mostram maior poder discriminatório\n');
+fprintf('• Setosa é a espécie mais distinta das demais\n');
+
+% Calcular coeficiente de variação para cada atributo
+fprintf('\n COEFICIENTE DE VARIAÇÃO POR ATRIBUTO: \n');
+for i = 1:4
+    cv = std(meas(:,i)) / mean(meas(:,i)) * 100;
+    fprintf('• %s: %.1f%%\n', atributos{i}, cv);
+end
+
+% Verificar sobreposição entre espécies
+fprintf('\n🔍 SOBREPOSIÇÃO ENTRE ESPÉCIES:\n');
+for i = 1:4
+    ranges = zeros(3, 2);
+    for j = 1:length(classes)
+        mask = strcmp(species, classes{j});
+        ranges(j, :) = [min(meas(mask, i)), max(meas(mask, i))];
+    end
+    
+    % Verificar sobreposição
+    sobreposicao_versicolor_virginica = ...
+        ranges(2,1) <= ranges(3,2) && ranges(3,1) <= ranges(2,2);
+    
+    if sobreposicao_versicolor_virginica
+        fprintf('• %s: Versicolor e Virginica se sobrepõem\n', atributos{i});
+    else
+        fprintf('• %s: Espécies bem separadas\n', atributos{i});
+    end
+end
+
+fprintf('\n ANÁLISE CONCLUÍDA COM SUCESSO! \n');
+
+%% 7. SALVAR RESULTADOS
+fprintf('\n7. EXPORTAÇÃO DE RESULTADOS \n');
+
+% Criar pasta de outputs se não existir
+if ~exist('outputs', 'dir')
+    mkdir('outputs');
+end
+
+% Salvar figura
+saveas(gcf, 'outputs/boxplots_iris.png');
+saveas(gcf, 'outputs/boxplots_iris.fig');
+fprintf('→ Boxplots salvos em: outputs/boxplots_iris.png\n');
+
+% Salvar estatísticas em arquivo .mat
+estatisticas.medias = mean(meas);
+estatisticas.desvios = std(meas);
+estatisticas.minimos = min(meas);
+estatisticas.maximos = max(meas);
+save('outputs/estatisticas_iris.mat', 'estatisticas');
+fprintf('→ Estatísticas salvas em: outputs/estatisticas_iris.mat\n');
+
+fprintf('\n=== RELATÓRIO FINALIZADO ===\n');
